@@ -1,0 +1,34 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+' uncomment the following line and comment the first to use locally
+' !include C4_Component.puml
+
+LAYOUT_WITH_LEGEND()
+
+title Component diagram for Smart Home System - Orchestration Service
+
+Container(gateway_service, "Gateway API Service", "javascript and angular", "Single, centralized entry point for managing, routing traffic between clients and backend services.")
+ContainerDb(db, "Database", "Relational Database Schema", "Stores service data")
+Container(message_bus, "Message Bus", "Transport for business events")
+
+Container_Boundary(orchestration, "Orchestration Service", "Backend Service", "Core domain") {
+    Component(api, "Service API", "REST Controller", "Allows to create rules, scenarios")
+    Component(rule_repository, "Rule Repository", "Persistence", "Working with DB")
+    Component(events_listener, "Events Listener", "Message Bus Consumer", "Subscribe to device events and complex device events from telemetry service")
+    Component(commands_publisher, "Commands Publisher", "Message Bus Publisher", "Send commands to Devices service")
+    Component(rule_creator, "Rule Creator Service", "Business logic", "Create rule and scenarios")
+    Component(rule_orchestration, "Rule Engine Service", "Business logic", "Get events and check rules")
+
+    Rel(api, rule_creator, "Uses")
+    Rel(rule_creator, rule_repository, "Read & write to")
+    Rel(rule_orchestration, commands_publisher, "Uses")
+    Rel(rule_orchestration, events_listener, "Uses")
+    Rel(rule_orchestration, rule_repository, "Read")
+
+    Rel(events_listener, message_bus, "Consume events")
+    Rel(commands_publisher, message_bus, "Publish commands")
+}
+
+Rel(rule_repository, db, "Read & write to")
+Rel(gateway_service, api, "Uses")
+@enduml

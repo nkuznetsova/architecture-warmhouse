@@ -1,0 +1,157 @@
+asyncapi: 2.6.0
+info:
+  title: Smart Home Event Bus (RabbitMQ)
+  version: 1.0.0
+  description: Devices Service events, Orchestration Service command
+
+defaultContentType: application/json
+
+servers:
+  production:
+    url: amqp://rabbitmq:5672
+    protocol: amqp
+    protocolVersion: 0.9.1
+    description: RabbitMQ broker
+
+channels:
+
+  devices.temperature.changed:
+    description: Temperature changed
+    publish:
+      summary: Devices Service publish event
+      operationId: publishTemperatureChanged
+      message:
+        $ref: '#/components/messages/TemperatureChanged'
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: smarthome.events
+          type: fanout
+          durable: true
+        bindingVersion: 0.2.0
+
+  devices.gate.opened:
+    description: Gate opened
+    publish:
+      summary: Devices Service publish event
+      operationId: publishGateOpened
+      message:
+        $ref: '#/components/messages/GateOpened'
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: smarthome.events
+          type: fanout
+          durable: true
+        bindingVersion: 0.2.0
+
+  orchestration.device.command:
+    description: Commands to devices from Orchestration Service
+    publish:
+      summary: Publish commands to devices
+      operationId: publishDeviceCommand
+      message:
+        $ref: '#/components/messages/DeviceCommand'
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: smarthome.commands
+          type: topic
+          durable: true
+        bindingVersion: 0.2.0
+
+components:
+
+  messages:
+
+    TemperatureChanged:
+      name: TemperatureChanged
+      title: Temperature Changed Event
+      payload:
+        $ref: '#/components/schemas/TemperatureChangedEvent'
+
+    GateOpened:
+      name: GateOpened
+      title: Gate Opened Event
+      payload:
+        $ref: '#/components/schemas/GateOpenedEvent'
+
+    DeviceCommand:
+      name: DeviceCommand
+      title: Device Command Event
+      payload:
+        $ref: '#/components/schemas/DeviceCommand'
+
+  schemas:
+
+    BaseEvent:
+      type: object
+      properties:
+        eventId:
+          type: string
+          format: uuid
+        occurredAt:
+          type: string
+          format: date-time
+        deviceId:
+          type: string
+          format: uuid
+        correlationId:
+          type: string
+          format: uuid
+      required:
+        - eventId
+        - occurredAt
+        - deviceId
+        - correlationId
+
+    TemperatureChangedEvent:
+      allOf:
+        - $ref: '#/components/schemas/BaseEvent'
+        - type: object
+          properties:
+            temperature:
+              type: number
+              format: float
+          required:
+            - temperature
+
+    GateOpenedEvent:
+      allOf:
+        - $ref: '#/components/schemas/BaseEvent'
+        - type: object
+          properties:
+            openedBy:
+              type: string
+              example: "remote"
+          required:
+            - openedBy
+
+    DeviceCommand:
+      type: object
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        createdAt:
+          type: string
+          format: date-time
+        deviceId:
+          type: string
+          format: uuid
+        action:
+          type: string
+          description: setTemperature
+        payload:
+          type: object
+          description: Command Params
+          additionalProperties: true
+      required:
+        - commandId
+        - createdAt
+        - deviceId
+        - action
+        - payload

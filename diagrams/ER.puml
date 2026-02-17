@@ -1,0 +1,95 @@
+@startuml
+
+entity User {
+  +id
+  --
+  email
+  login
+  name
+}
+
+entity Home {
+  +id
+  --
+  name
+  address
+  user_id
+}
+
+entity Room {
+  +id
+  --
+  name
+  home_id
+}
+
+entity Zone {
+  +id
+  --
+  name
+  room_id
+}
+
+entity Device {
+  +id
+  --
+  external_id
+  status
+  zone_id
+  device_type_id
+}
+
+entity DeviceType {
+  +id
+  --
+  name
+  protocol
+  producer_id
+  api_endpoint
+}
+
+entity Producer {
+  +id
+  --
+  name
+}
+
+entity Rule {
+  +id : UUID
+  --
+  name
+  is_active
+  body
+}
+
+entity Scenario {
+  +id : UUID
+  --
+  is_active : string
+  body
+}
+
+entity Telemetry {
+  +id : UUID
+  --
+  parameter
+  value
+  timestamp
+  device_id
+}
+
+User }o--o{ Home
+
+Home ||--o{ Room
+Room ||--o{ Zone
+Zone ||--o{ Device
+
+DeviceType ||--o{ Device
+Producer ||--o{ Device
+
+Device }o--o{ Telemetry
+
+Scenario ||--o{ Rule
+Device }o--o{ Scenario
+
+@enduml

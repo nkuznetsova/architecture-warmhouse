@@ -1,0 +1,15 @@
+@startuml
+title SmartHome Context Diagram
+
+top to bottom direction
+
+!includeurl https://raw.githubusercontent.com/RicardoNiepel/C4-PlantUML/master/C4_Component.puml
+
+Person(user, "User", "A user of the system")
+System(SmartHomeSystem, "SmartHome System", "System managing home configuration, sensors values, scenarios")
+System_Ext(devices, "ExternalDevices", "External devices API")
+
+Rel(user, SmartHomeSystem, "Uses the system")
+Rel(SmartHomeSystem,devices,"Get data from sensors, update sensors states")
+
+@enduml

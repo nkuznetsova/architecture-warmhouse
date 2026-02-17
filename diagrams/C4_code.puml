@@ -1,0 +1,79 @@
+@startuml
+title Orchestration Service - Rule & Scenario Flow (Unified)
+
+' Domain classes
+class Rule {
+  id: RuleId
+  name: String
+  condition: Condition
+  scenarioId: ScenarioId
+  + evaluate(event: EvaluationContext): boolean
+}
+
+interface Condition {
+  + evaluate(context: EvaluationContext): boolean
+}
+
+class TemperatureCondition {
+  deviceId: DeviceId
+  threshold: Temperature
+  + evaluate(context)
+}
+
+class Scenario {
+  id: ScenarioId
+  name: String
+  steps: List<ScenarioStep>
+  + execute(): List<DeviceCommand>
+}
+
+class ScenarioStep {
+  deviceId: DeviceId
+  actionType: String
+  payload: Map
+  + toCommand(): DeviceCommand
+}
+
+class DeviceCommand {
+  deviceId: DeviceId
+  commandType: String
+  payload: Map
+}
+
+class EvaluationContext {
+  eventType: String
+  deviceId: DeviceId
+  value: Any
+}
+
+' Application classes
+class RuleApplicationService {
+  + handle(event: Event)
+}
+
+class ScenarioExecutor {
+  + execute(scenarioId: ScenarioId)
+}
+
+class CommandPublisher {
+  + publish(command: DeviceCommand)
+}
+
+'=========================
+' Relationships / Flow
+'=========================
+Rule --> Condition
+TemperatureCondition ..|> Condition
+
+Rule --> Scenario : "references scenarioId"
+Scenario --> ScenarioStep
+ScenarioStep --> DeviceCommand
+
+RuleApplicationService --> Rule : "loads & evaluates"
+RuleApplicationService --> ScenarioExecutor
+ScenarioExecutor --> Scenario
+ScenarioExecutor --> CommandPublisher
+
+RuleApplicationService --> EvaluationContext : "creates from Event"
+
+@enduml
