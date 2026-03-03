@@ -1,0 +1,33 @@
+@startuml
+
+' ==== CORE ====
+rectangle Orchestration
+
+' ==== SUPPORTING ====
+rectangle Devices
+rectangle "Telemetry & Monitoring"
+rectangle "Home configuration"
+
+' ==== GENERIC ====
+rectangle "Identity & Access"
+rectangle Notifications
+
+' ==== EXTERNAL ====
+rectangle ExternalDevices
+
+' ==== ВЗАИМОДЕЙСТВИЯ ====
+
+"Home configuration" --> Devices : Home contains Devices
+
+ExternalDevices --> Devices : ACL
+
+Devices --> "Telemetry & Monitoring" : Publish events
+Devices --> Orchestration : Publish events
+
+Orchestration --> Devices : Publish device commands
+Orchestration --> Notifications : Publish events
+
+"Identity & Access" --> Orchestration : User create scenarios
+"Identity & Access" --> "Home configuration" : User owns Home, add devices
+
+@enduml

@@ -1,0 +1,75 @@
+@startuml "messagebus"
+' convert it with additional command line argument -DRELATIVE_INCLUDE="./.." to use locally
+!if %variable_exists("RELATIVE_INCLUDE")
+  !include %get_variable_value("RELATIVE_INCLUDE")/C4_Container.puml
+!else
+  !include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+!endif
+
+skinparam wrapWidth 200
+skinparam maxMessageSize 200
+
+'LAYOUT_TOP_DOWN()
+LAYOUT_LEFT_RIGHT()
+'LAYOUT_AS_SKETCH()
+LAYOUT_WITH_LEGEND()
+
+
+Person(user, User, "A user")
+
+System_Boundary(c1, "Smart Home System") {
+
+    Container(ui_app, "User Application", "Javascript, Angular", "Allows customers to manage their profile")
+    Container(gateway_service, "Gateway API Service", "Go/Python/NET", "Single, centralized entry point for managing, routing traffic between clients and backend services")
+
+    Container(orchestration, "Orchestration Service", "Go/Python/NET", "Create scenarios, rules, schedules")
+    ContainerDb(orchestration_db, "Orchestration Database", "Postgres", "Stores service data")
+
+    Container(home, "Home Configuration Service", "Go/Python/NET", "Place devices into house, floors, room, zones")
+    ContainerDb(home_db, "Home Configuration Database", "Postgres", "Stores service data")
+
+    Container(devices, "Devices Service", "Go/Python/NET", "Devices connection, API integration")
+    ContainerDb(devices_db, "Devices Database", "Postgres", "Stores service data")
+
+    Container(telemetry, "Telemetry & Monitoring Service", "Go/Python/NET", "Monitor devices values in real time, save history")
+    ContainerDb(telemetry_db, "Telemetry & Monitoring Database", "Event Store (Postgres/Cassandra/MongoDB)", "Stores service data")
+
+    Container(notifications, "Notifications Service", "Go/Python/NET", "Send system notification to users")
+    ContainerDb(notifications_db, "Notifications Database", "Postgres", "Stores service data")
+
+    Container(message_bus, "Message Bus", "RabbitMQ/Apache Kafka", "Transport for business events")
+
+}
+
+System_Ext(external_devices, "External Devices", "Get/Update data from external devices")
+
+Rel(user, ui_app, "Uses", "HTTPS")
+
+Rel_D(ui_app, gateway_service, "Control devices, get info", "async, JSON/HTTPS")
+Rel_U(gateway_service, ui_app, "Sends responses to", "WebSocket")
+
+Rel(gateway_service, home, "Send requests to manage home configuration, place devices")
+Rel(gateway_service, orchestration, "Send requests to manage scenarios, rules etc.")
+Rel(gateway_service, devices, "Send requests to get devices info")
+Rel(gateway_service, telemetry, "Send requests to get devices values history")
+
+Rel_D(home, home_db, "Stores data in")
+Rel_D(orchestration, orchestration_db, "Stores data in")
+Rel_D(devices, devices_db, "Stores data in")
+Rel_D(telemetry, telemetry_db, "Stores data in")
+Rel_D(notifications, notifications_db, "Stores data in")
+
+Rel_Neighbor(home, devices, "Send requests to create update delete devices")
+Rel(home, message_bus, "Sends home configuration events to")
+Rel(devices, message_bus, "Sends devices events to")
+Rel(message_bus, home, "Sends devices events to")
+Rel(message_bus, orchestration, "Sends home configuration events to")
+Rel(message_bus, telemetry, "Sends devices events to")
+Rel(message_bus, orchestration, "Sends devices events to")
+Rel(message_bus, notifications, "Sends  events to")
+Rel(orchestration, message_bus, "Sends commands to")
+Rel(message_bus, devices, "Sends orchestration commands to")
+
+Rel_Neighbor(devices, external_devices, "Send some requests")
+
+@enduml
